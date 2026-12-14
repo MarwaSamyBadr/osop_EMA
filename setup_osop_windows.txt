@@ -1,0 +1,153 @@
+# OSOP Package Installation and Configuration Guide (Windows)
+
+## 1. Prerequisites and Required Tools
+
+Before running the OSOP package, three essential tools must be downloaded and configured.
+ These tools are required to execute the package scripts and manage the necessary Python dependencies.
+
+### 1.1 Git Bash (Windows Version)
+**Purpose:** 
+Git Bash provides a Linux-like command-line environment on Windows, 
+allowing users to execute Bash scripts (`.sh`) that are not natively supported by the standard Windows Command Prompt.
+Download: https://git-scm.com/install/windows
+
+### 1.2 Python 3.12.4
+**Purpose:** Python is the primary programming language used to develop the OSOP package. 
+The required Python version is 3.12.4.
+Download: https://www.python.org/downloads/windows/
+
+### 1.3 Miniforge / Conda Environment
+**Purpose:** Miniforge provides a Conda-based environment manager that simplifies the installation, configuration, and management of the Python packages and dependencies required by OSOP.
+Download: https://conda-forge.org/download/
+
+#=============================================================================================================================
+## 2. Downloading the OSOP Package
+After installing the required tools, download the OSOP package from its official GitHub repository:
+Download: https://github.com/OSFTools/osop/tree/main
+
+Extract the downloaded package and identify the main directory (`osop-main`).
+
+
+#=============================================================================================================================
+## 3. Creating and Configuring the Conda Environment
+### Step 1: Open Git Bash
+Open **Git Bash** from the Windows Start Menu.
+
+### Step 2: Navigate to the OSOP Environment Directory
+```bash
+cd /c/Users/Administrator/Desktop/osop-main/envs                ## if the package is located in another directory, adjust the path accordingly:
+
+#cd /c/Users/win10/Desktop/osop_win/osop-main/envs
+```
+
+### Step 3: Increase Conda Download Timeouts
+To avoid connection interruptions during package downloads, execute the following commands:
+```bash
+conda config --set remote_connect_timeout_secs 30
+conda config --set remote_read_timeout_secs 120
+conda config --set remote_max_retries 5
+```
+
+### Step 4: Create the OSOP Environment
+
+```bash
+conda env create -f osop-win-spec-file.yml -n osop
+```
+
+### Step 5: Initialize and Activate the Environment
+```bash
+conda init bash
+```
+### Step 6: Close and restart Git Bash, then activate the environment:
+```bash
+conda activate osop
+```
+
+### Step 7: To verify that the environment has been successfully created:
+```bash
+conda env list
+```
+
+#=============================================================================================================================
+## OSOP needs to download climate and hindcast datasets from copernicus website so we should
+## 4. Configure the CDS API Credentials
+
+1. Create a configuration file named `.cdsapirc` in your Windows user directory (e.g., `C:\Users\Administrator`).
+2. Add your CDS API URL and personal API key using the configuration format required by your installed CDS API client.
+3. Ensure that the credentials are valid and that the file is saved in the correct location.
+
+#=============================================================================================================================
+Once the environment and API credentials have been configured, the OSOP package can be executed.
+## 5. Running the OSOP Package
+
+### Step 1: Open Git Bash
+### Step 2: Navigate to the Scripts Directory
+```bash
+cd /c/Users/Administrator/Desktop/osop-main/scripts
+```
+### Step 3: Activate the Conda Environment
+```bash
+conda activate osop
+```
+### Step 4: Execute the OSOP Scripts
+```bash
+cd scripts 
+```
+
+### Step 5: Run the main shell script:
+```bash
+python -m run_all
+```
+#=============================================================================================================================
+# 6. Additional Configuration and Code Modifications
+The following modifications were introduced to improve download reliability and prevent errors during OSOP execution.
+### 6.1 Increase the CDS API Timeout
+In the `.cdsapirc` configuration file, increase the request timeout to 600 seconds to allow sufficient time for large dataset downloads.
+Use the timeout syntax supported by the installed CDS API client (typically `timeout: 600`).
+
+### 6.2 Disable Automatic Download Resumption
+**File:** `get_any_hindcast.py`
+Add the following code:
+
+```python
+import os
+
+# Disable multiurl resume globally for all downloads
+# to avoid resuming potentially corrupted downloads.
+os.environ["MULTIURL_RESUME"] = "0"
+```
+
+This modification disables automatic download resumption, helping prevent problems associated with continuing incomplete or corrupted downloads.
+### 6.3 Prevent Dask Quantile Chunking Errors
+**File:** `lib/osop/compute_products_func.py`
+**Location:** Approximately line 358.
+
+Add the following lines immediately before the calculation of hindcast probabilities:
+```python
+# Load dataset into memory to avoid Dask quantile
+# chunking errors during NetCDF writing.
+h = h.load()
+
+l_probs_hcst = list()
+tercs = None  # Prevent UnboundLocalError if loop structure changes
+```
+
+The `h.load()` command forces the dataset to be loaded into memory before subsequent calculations. This helps avoid Dask-related chunking errors when calculating quantiles and writing the resulting NetCDF files.
+Initializing `tercs` to `None` also prevents an `UnboundLocalError` if the variable is accessed before being assigned within the loop structure.
+
+---
+
+## 7. Final Verification
+
+Before running the complete OSOP workflow, verify the following:
+
+- [ ] Git Bash is installed and working.
+- [ ] Python 3.12.4 is installed.
+- [ ] Miniforge/Conda is installed and initialized in Git Bash.
+- [ ] The `osop` Conda environment has been created successfully.
+- [ ] CDS API credentials are correctly configured.
+- [ ] The additional code modifications have been applied.
+- [ ] The `osop` environment is activated.
+- [ ] The OSOP execution script runs successfully.
+
+**The OSOP package is now ready to execute its complete workflow, including the required data downloads and subsequent processing steps.**
