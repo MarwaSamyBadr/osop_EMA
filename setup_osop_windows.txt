@@ -1,3 +1,11 @@
+# ============================================================
+# Script Title: osop download and run on windows
+#
+#    Dr. Marwa S. Mohamed
+#    Email: marwa.samy.ema@outlook.com
+#
+# Year: 2026
+# ============================================================
 # OSOP Package Installation and Configuration Guide (Windows)
 
 ## 1. Prerequisites and Required Tools
